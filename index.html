@@ -1,289 +1,277 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plano Cartesiano Interactivo</title>
   <style>
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    html, body { width: 100%; height: 100%; background: #09090b; color: #f4f4f5; overflow: hidden; }
+    #app { display: flex; width: 100%; height: 100%; }
+    #canvasWrap { position: relative; flex: 1; height: 100%; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    canvas:active { cursor: grabbing; }
+    .badge {
+      position: absolute; background: rgba(18, 18, 22, 0.92); border: 1px solid #27272a;
+      border-radius: 10px; padding: 8px 12px; font-size: 13px; backdrop-filter: blur(8px);
     }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      user-select: none;
-      background-color: #09090b;
+    #topBar { top: 12px; left: 12px; display: flex; gap: 8px; align-items: center; }
+    #coords { bottom: 12px; left: 12px; font-family: monospace; color: #2dd4bf; }
+    #zoomControls { bottom: 12px; right: 12px; display: flex; gap: 6px; }
+    button {
+      background: #18181b; color: #f4f4f5; border: 1px solid #3f3f46; border-radius: 8px;
+      padding: 6px 10px; font-size: 12px; cursor: pointer; font-weight: 600;
     }
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      touch-action: none;
+    button:hover { background: #27272a; }
+    button.primary { background: #0d9488; border-color: #14b8a6; color: #fff; }
+    button.primary:hover { background: #0f766e; }
+    #panel {
+      width: 310px; background: #121216; border-left: 1px solid #27272a; padding: 16px;
+      display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
     }
-    /* Scrollbar sutil para paneles internos */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    #panel.hidden { display: none; }
+    label { font-size: 12px; color: #a1a1aa; display: block; margin-bottom: 4px; }
+    input[type="text"], input[type="number"] {
+      width: 100%; background: #18181b; border: 1px solid #3f3f46; color: #fff;
+      padding: 8px 10px; border-radius: 8px; font-size: 13px;
     }
-    ::-webkit-scrollbar-track {
-      background: transparent;
+    .row { display: flex; gap: 6px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chips button { font-family: monospace; font-size: 11px; padding: 4px 8px; }
+    .item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #18181b; padding: 6px 10px; border-radius: 8px; font-size: 12px; margin-top: 6px;
     }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.35);
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(148, 163, 184, 0.55);
+    @media (max-width: 720px) {
+      #app { flex-direction: column; }
+      #panel { width: 100%; height: 45%; border-left: none; border-top: 1px solid #27272a; }
     }
   </style>
 </head>
-<body class="bg-[#09090b] text-zinc-100 transition-colors duration-200">
-  <!-- Contenedor principal adaptable a iframe, canvas o pantalla completa -->
-  <div id="app" class="relative w-full h-full flex flex-col md:flex-row overflow-hidden bg-[#09090b]">
+<body>
+  <div id="app">
+    <div id="canvasWrap">
+      <canvas id="plane"></canvas>
+      <div id="topBar" class="badge">
+        <strong>Plano Cartesiano</strong>
+        <button id="togglePanel" class="primary">Panel</button>
+      </div>
+      <div id="coords" class="badge">Cursor: (0.0, 0.0)</div>
+      <div id="zoomControls" class="badge">
+        <button id="zoomIn">+</button>
+        <button id="zoomOut">−</button>
+        <button id="resetView">Centrar (0,0)</button>
+      </div>
+    </div>
 
-    <!-- Lienzo del Plano Cartesiano -->
-    <main id="canvasContainer" class="relative flex-1 w-full h-full min-w-0 min-h-0 overflow-hidden">
-      <canvas id="cartesianCanvas" class="cursor-grab active:cursor-grabbing"></canvas>
-
-      <!-- Barra superior flotante: Título y controles rápidos de vista -->
-      <div class="absolute top-3 left-3 right-3 md:right-auto flex flex-wrap items-center gap-2 pointer-events-none">
-        <!-- Badge de título -->
-        <div class="pointer-events-auto flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#121216]/95 border border-zinc-800 shadow-lg backdrop-blur-md theme-surface">
-          <div class="w-2.5 h-2.5 rounded-full bg-teal-400 shadow-[0_0_8px_#2dd4bf]"></div>
-          <span class="font-semibold text-sm tracking-tight theme-text-primary">Plano Cartesiano</span>
-          <span class="hidden sm:inline text-xs px-2 py-0.5 rounded-md bg-teal-500/15 text-teal-400 font-medium">Arrastra para mover</span>
+    <aside id="panel">
+      <div>
+        <label>Graficar función f(x)</label>
+        <div class="row">
+          <input id="fnInput" type="text" placeholder="Ej: 2x - 1 o x^2" value="x + 2" />
+          <button id="addFn" class="primary">Agregar</button>
         </div>
-
-        <!-- Botón para abrir/cerrar panel lateral en cualquier tamaño o marco embebido -->
-        <button
-          id="toggleDrawerBtn"
-          type="button"
-          class="pointer-events-auto flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold shadow-lg transition"
-          title="Mostrar u ocultar herramientas"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
-          </svg>
-          <span id="toggleDrawerLabel">Herramientas</span>
-        </button>
-      </div>
-
-      <!-- Indicador flotante de coordenadas del cursor -->
-      <div
-        id="cursorCoordsBadge"
-        class="pointer-events-none absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-[#121216]/95 border border-zinc-800 shadow-md backdrop-blur-md font-mono text-xs theme-surface theme-text-secondary"
-      >
-        Cursor: <span id="cursorCoordsText" class="font-bold text-teal-400">(0.0, 0.0)</span>
-      </div>
-
-      <!-- Controles flotantes de navegación (Zoom, Centrar origen, Tema) -->
-      <div class="absolute bottom-3 right-3 md:right-4 flex flex-wrap items-center justify-end gap-1.5 p-1.5 rounded-2xl bg-[#121216]/95 border border-zinc-800 shadow-xl backdrop-blur-md theme-surface">
-<!-- ... existing code ... -->
-    <!-- Panel Lateral Didáctico (Plegable en cualquier ancho para dar máximo espacio al lienzo) -->
-    <aside
-      id="sidePanel"
-      class="fixed md:static inset-x-0 bottom-0 md:inset-auto z-30 w-full md:w-96 md:shrink-0 max-h-[78vh] md:max-h-full md:h-full bg-[#121216]/95 border-t md:border-t-0 md:border-l border-zinc-800 shadow-2xl backdrop-blur-xl flex flex-col transition-all duration-300 translate-y-full md:translate-y-0 theme-panel"
-    >
-      <!-- Cabecera del panel -->
-      <div class="flex items-center justify-between px-4 py-3.5 border-b border-zinc-800 theme-border">
-        <div>
-          <h1 class="text-sm font-bold tracking-tight theme-text-primary">Herramientas de Clase</h1>
-          <p class="text-xs text-zinc-400 theme-text-muted">Funciones, puntos y prueba visual</p>
+        <div class="chips" style="margin-top:8px;">
+          <button data-fn="x + 2">x + 2</button>
+          <button data-fn="2x - 1">2x - 1</button>
+          <button data-fn="-x + 3">-x + 3</button>
+          <button data-fn="x^2">x²</button>
+          <button data-fn="sin(x)">sin(x)</button>
         </div>
-        <button
-          id="closeDrawerBtn"
-          type="button"
-          class="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800"
-          title="Ocultar panel lateral"
-        >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+        <div id="fnList"></div>
       </div>
-<!-- ... existing code ... -->
-          <!-- Ejemplos rápidos para clase -->
-          <div class="flex flex-wrap gap-1.5 pt-0.5">
-            <button type="button" data-preset="x + 2" class="preset-fn-btn px-2.5 py-1 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 font-mono text-xs transition theme-chip">
-              x + 2
-            </button>
-            <button type="button" data-preset="2x - 1" class="preset-fn-btn px-2.5 py-1 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 font-mono text-xs transition theme-chip">
-              2x - 1
-            </button>
-            <button type="button" data-preset="x^2" class="preset-fn-btn px-2.5 py-1 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 font-mono text-xs transition theme-chip">
-              x²
-            </button>
-            <button type="button" data-preset="-x + 3" class="preset-fn-btn px-2.5 py-1 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 font-mono text-xs transition theme-chip">
-              -x + 3
-            </button>
-            <button type="button" data-preset="sin(x)" class="preset-fn-btn px-2.5 py-1 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 font-mono text-xs transition theme-chip">
-              sin(x)
-            </button>
-            <button type="button" data-preset="sqrt(x)" class="preset-fn-btn px-2.5 py-1 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 font-mono text-xs transition theme-chip">
-              sqrt(x)
-            </button>
-          </div>
-<!-- ... existing code ... -->
-    const sidePanel = document.getElementById('sidePanel');
-    const toggleDrawerBtn = document.getElementById('toggleDrawerBtn');
-    const toggleDrawerLabel = document.getElementById('toggleDrawerLabel');
-    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
-    const canvasContainer = document.getElementById('canvasContainer');
-<!-- ... existing code ... -->
-    // =========================================================================
-    // 5. REDIMENSIONADO RESPONSIVO DEL CANVAS CON RESIZE OBSERVER
-    // =========================================================================
-    let initializedOrigin = false;
-    let lastMeasuredWidth = 0;
-    let lastMeasuredHeight = 0;
 
-    function resizeCanvas() {
-      const targetEl = canvasContainer || canvas.parentElement;
-      if (!targetEl) return;
-      const rect = targetEl.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
+      <div>
+        <label>Ubicar punto (x, y)</label>
+        <div class="row">
+          <input id="ptX" type="number" step="any" placeholder="x" value="1" />
+          <input id="ptY" type="number" step="any" placeholder="y" value="3" />
+          <button id="addPt" class="primary">Punto</button>
+        </div>
+        <div id="ptList"></div>
+      </div>
 
-      const dpr = window.devicePixelRatio || 1;
-      const prevWidth = lastMeasuredWidth;
-      const prevHeight = lastMeasuredHeight;
+      <div>
+        <label>Prueba de la recta vertical</label>
+        <div class="row" style="align-items:center;">
+          <input id="vlineToggle" type="checkbox" style="width:auto;" />
+          <span style="font-size:12px;">Mostrar línea vertical</span>
+        </div>
+        <input id="vlineX" type="range" min="-10" max="10" step="0.2" value="1" style="width:100%; margin-top:6px;" />
+      </div>
+    </aside>
+  </div>
 
-      canvas.width = Math.max(1, Math.round(rect.width * dpr));
-      canvas.height = Math.max(1, Math.round(rect.height * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  <script>
+    const canvas = document.getElementById('plane');
+    const ctx = canvas.getContext('2d');
+    const wrap = document.getElementById('canvasWrap');
+    const colors = ['#2dd4bf', '#f472b6', '#fbbf24', '#60a5fa', '#a78bfa'];
 
-      if (!initializedOrigin) {
-        state.offsetX = rect.width / 2;
-        state.offsetY = rect.height / 2;
-        initializedOrigin = true;
-      } else if (prevWidth > 0 && prevHeight > 0) {
-        // Mantener centrado el punto que estaba en el centro del contenedor
-        state.offsetX += (rect.width - prevWidth) / 2;
-        state.offsetY += (rect.height - prevHeight) / 2;
+    const state = {
+      offsetX: 0, offsetY: 0, scale: 45, dragging: false, lastX: 0, lastY: 0,
+      fns: [{ expr: 'x + 2', color: colors[0] }],
+      pts: [{ x: 0, y: 2 }, { x: 1, y: 3 }],
+      showVLine: false, vLineX: 1
+    };
+
+    function parseExpr(raw) {
+      let s = raw.toLowerCase().replace(/\s+/g, '');
+      s = s.replace(/(\d)(x|\()/g, '$1*$2').replace(/\)(\d|x|\()/g, ')*$1');
+      s = s.replace(/\^/g, '**');
+      s = s.replace(/\b(sin|cos|tan|sqrt|abs|log|exp)\b/g, 'Math.$1');
+      return new Function('x', `try { const v = (${s}); return Number.isFinite(v) ? v : NaN; } catch { return NaN; }`);
+    }
+
+    function toScreenX(x) { return state.offsetX + x * state.scale; }
+    function toScreenY(y) { return state.offsetY - y * state.scale; }
+    function toMathX(px) { return (px - state.offsetX) / state.scale; }
+    function toMathY(py) { return (state.offsetY - py) / state.scale; }
+
+    function draw() {
+      const w = wrap.clientWidth, h = wrap.clientHeight;
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(0, 0, w, h);
+
+      const step = state.scale >= 70 ? 0.5 : state.scale >= 25 ? 1 : 2;
+      const startX = Math.floor(toMathX(0) / step) * step;
+      const endX = Math.ceil(toMathX(w) / step) * step;
+      const startY = Math.floor(toMathY(h) / step) * step;
+      const endY = Math.ceil(toMathY(0) / step) * step;
+
+      ctx.lineWidth = 1;
+      ctx.font = '11px system-ui';
+      ctx.fillStyle = '#a1a1aa';
+
+      for (let x = startX; x <= endX; x = +(x + step).toFixed(4)) {
+        const sx = toScreenX(x);
+        ctx.strokeStyle = Math.abs(x) < 1e-6 ? '#e4e4e7' : 'rgba(161,161,170,0.16)';
+        ctx.lineWidth = Math.abs(x) < 1e-6 ? 2 : 1;
+        ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, h); ctx.stroke();
+        if (Math.abs(x) > 1e-6) ctx.fillText(x, sx + 4, Math.min(Math.max(state.offsetY + 14, 14), h - 6));
       }
 
-      lastMeasuredWidth = rect.width;
-      lastMeasuredHeight = rect.height;
+      for (let y = startY; y <= endY; y = +(y + step).toFixed(4)) {
+        const sy = toScreenY(y);
+        ctx.strokeStyle = Math.abs(y) < 1e-6 ? '#e4e4e7' : 'rgba(161,161,170,0.16)';
+        ctx.lineWidth = Math.abs(y) < 1e-6 ? 2 : 1;
+        ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke();
+        if (Math.abs(y) > 1e-6) ctx.fillText(y, Math.min(Math.max(state.offsetX + 6, 6), w - 28), sy - 4);
+      }
 
+      // Etiquetas X e Y
+      ctx.fillStyle = '#fafafa';
+      ctx.font = 'bold 13px system-ui';
+      ctx.fillText('X', w - 18, Math.min(Math.max(state.offsetY - 8, 18), h - 10));
+      ctx.fillText('Y', Math.min(Math.max(state.offsetX + 10, 10), w - 18), 18);
+
+      // Funciones
+      state.fns.forEach(item => {
+        const fn = parseExpr(item.expr);
+        ctx.strokeStyle = item.color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        let pen = false;
+        for (let px = 0; px <= w; px += 2) {
+          const y = fn(toMathX(px));
+          const sy = toScreenY(y);
+          if (!Number.isFinite(y) || sy < -2000 || sy > h + 2000) { pen = false; continue; }
+          if (!pen) { ctx.moveTo(px, sy); pen = true; } else { ctx.lineTo(px, sy); }
+        }
+        ctx.stroke();
+      });
+
+      // Recta vertical
+      if (state.showVLine) {
+        const vx = toScreenX(state.vLineX);
+        ctx.save();
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(vx, 0); ctx.lineTo(vx, h); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Puntos
+      state.pts.forEach(p => {
+        const sx = toScreenX(p.x), sy = toScreenY(p.y);
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fafafa';
+        ctx.font = '12px monospace';
+        ctx.fillText(`(${p.x}, ${p.y})`, sx + 8, sy - 8);
+      });
+    }
+
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = wrap.clientWidth, h = wrap.clientHeight;
+      if (!state.offsetX && !state.offsetY) { state.offsetX = w / 2; state.offsetY = h / 2; }
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       draw();
     }
 
-    window.addEventListener('resize', resizeCanvas);
-
-    const resizeObserver =
-      typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(() => {
-            requestAnimationFrame(resizeCanvas);
-          })
-        : null;
-
-    if (resizeObserver && canvasContainer) {
-      resizeObserver.observe(canvasContainer);
-    }
-
-    // =========================================================================
-    // 6. RENDERIZADO DEL PLANO, EJES, FUNCIONES, PUNTOS Y RECTA VERTICAL
-    // =========================================================================
-// ... existing code ...
-      // Paleta de colores según tema
-      const palette = isDark
-        ? {
-            bg: '#09090b',
-            minorGrid: 'rgba(161, 161, 170, 0.08)',
-            majorGrid: 'rgba(161, 161, 170, 0.18)',
-            axis: '#f4f4f5',
-            axisLabel: '#fafafa',
-            tickText: '#a1a1aa',
-            originBadgeBg: 'rgba(18, 18, 22, 0.9)',
-            pointStroke: '#09090b',
-            labelBg: 'rgba(18, 18, 22, 0.92)',
-            labelText: '#fafafa',
-          }
-        : {
-// ... existing code ...
-      if (theme === 'dark') {
-        htmlEl.classList.add('dark');
-        bodyEl.className = 'bg-[#09090b] text-zinc-100 transition-colors duration-200';
-        sunIcon.classList.remove('hidden');
-        moonIcon.classList.add('hidden');
-      } else {
-// ... existing code ...
-      // Actualizar superficies del UI según tema
-      document.querySelectorAll('.theme-surface').forEach((el) => {
-        el.classList.toggle('bg-[#121216]/95', theme === 'dark');
-        el.classList.toggle('border-zinc-800', theme === 'dark');
-        el.classList.toggle('bg-white/95', theme === 'light');
-        el.classList.toggle('border-slate-300', theme === 'light');
-      });
-
-      document.querySelectorAll('.theme-panel').forEach((el) => {
-        el.classList.toggle('bg-[#121216]/95', theme === 'dark');
-        el.classList.toggle('border-zinc-800', theme === 'dark');
-        el.classList.toggle('bg-white/95', theme === 'light');
-        el.classList.toggle('border-slate-200', theme === 'light');
-      });
-// ... existing code ...
-    // Drawer plegable adaptable a escritorio y marcos embebidos
-    let panelOpenDesktop = true;
-    let panelOpenMobile = false;
-
-    function syncPanelVisibility() {
-      const isDesktop = window.innerWidth >= 768;
-      if (isDesktop) {
-        sidePanel.classList.remove('translate-y-full', 'hidden');
-        if (panelOpenDesktop) {
-          sidePanel.classList.remove('md:hidden');
-          sidePanel.classList.add('md:flex');
-          toggleDrawerLabel.textContent = 'Ocultar panel';
-        } else {
-          sidePanel.classList.remove('md:flex');
-          sidePanel.classList.add('md:hidden');
-          toggleDrawerLabel.textContent = 'Herramientas';
-        }
-      } else {
-        sidePanel.classList.remove('md:hidden', 'md:flex');
-        if (panelOpenMobile) {
-          sidePanel.classList.remove('translate-y-full');
-          toggleDrawerLabel.textContent = 'Ocultar';
-        } else {
-          sidePanel.classList.add('translate-y-full');
-          toggleDrawerLabel.textContent = 'Herramientas';
-        }
-      }
-      requestAnimationFrame(resizeCanvas);
-    }
-
-    toggleDrawerBtn.addEventListener('click', () => {
-      if (window.innerWidth >= 768) {
-        panelOpenDesktop = !panelOpenDesktop;
-      } else {
-        panelOpenMobile = !panelOpenMobile;
-      }
-      syncPanelVisibility();
+    canvas.addEventListener('pointerdown', e => {
+      state.dragging = true; state.lastX = e.clientX; state.lastY = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
     });
-
-    closeDrawerBtn.addEventListener('click', () => {
-      if (window.innerWidth >= 768) {
-        panelOpenDesktop = false;
-      } else {
-        panelOpenMobile = false;
-      }
-      syncPanelVisibility();
+    canvas.addEventListener('pointermove', e => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = toMathX(e.clientX - rect.left).toFixed(1);
+      const my = toMathY(e.clientY - rect.top).toFixed(1);
+      document.getElementById('coords').textContent = `Cursor: (${mx}, ${my})`;
+      if (!state.dragging) return;
+      state.offsetX += e.clientX - state.lastX;
+      state.offsetY += e.clientY - state.lastY;
+      state.lastX = e.clientX; state.lastY = e.clientY;
+      draw();
     });
+    canvas.addEventListener('pointerup', () => state.dragging = false);
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 0.88;
+      state.scale = Math.min(Math.max(state.scale * factor, 12), 200);
+      draw();
+    }, { passive: false });
 
-    window.addEventListener('resize', syncPanelVisibility);
-// ... existing code ...
-    // =========================================================================
-    // 11. INICIALIZACIÓN AL CARGAR LA VENTANA
-    // =========================================================================
-    function initApp() {
-      syncPanelVisibility();
-      resizeCanvas();
-      renderFunctionsList();
-      renderPointsList();
-      animationLoop();
+    function renderLists() {
+      const fnList = document.getElementById('fnList');
+      fnList.innerHTML = state.fns.map((f, i) =>
+        `<div class="item"><span style="color:${f.color}">f(x) = ${f.expr}</span><button onclick="removeFn(${i})">✕</button></div>`
+      ).join('');
+      const ptList = document.getElementById('ptList');
+      ptList.innerHTML = state.pts.map((p, i) =>
+        `<div class="item"><span>(${p.x}, ${p.y})</span><button onclick="removePt(${i})">✕</button></div>`
+      ).join('');
     }
+    window.removeFn = i => { state.fns.splice(i, 1); renderLists(); draw(); };
+    window.removePt = i => { state.pts.splice(i, 1); renderLists(); draw(); };
 
-    window.addEventListener('DOMContentLoaded', initApp);
-    window.onload = initApp;
+    document.getElementById('addFn').onclick = () => {
+      const val = document.getElementById('fnInput').value.trim();
+      if (!val) return;
+      state.fns.push({ expr: val, color: colors[state.fns.length % colors.length] });
+      renderLists(); draw();
+    };
+    document.querySelectorAll('[data-fn]').forEach(btn => {
+      btn.onclick = () => { document.getElementById('fnInput').value = btn.dataset.fn; document.getElementById('addFn').click(); };
+    });
+    document.getElementById('addPt').onclick = () => {
+      const x = parseFloat(document.getElementById('ptX').value);
+      const y = parseFloat(document.getElementById('ptY').value);
+      if (Number.isNaN(x) || Number.isNaN(y)) return;
+      state.pts.push({ x, y }); renderLists(); draw();
+    };
+    document.getElementById('vlineToggle').onchange = e => { state.showVLine = e.target.checked; draw(); };
+    document.getElementById('vlineX').oninput = e => { state.vLineX = parseFloat(e.target.value); draw(); };
+    document.getElementById('zoomIn').onclick = () => { state.scale = Math.min(state.scale * 1.2, 200); draw(); };
+    document.getElementById('zoomOut').onclick = () => { state.scale = Math.max(state.scale / 1.2, 12); draw(); };
+    document.getElementById('resetView').onclick = () => { state.offsetX = wrap.clientWidth / 2; state.offsetY = wrap.clientHeight / 2; state.scale = 45; draw(); };
+    document.getElementById('togglePanel').onclick = () => { document.getElementById('panel').classList.toggle('hidden'); resize(); };
+
+    new ResizeObserver(resize).observe(wrap);
+    renderLists(); resize();
   </script>
 </body>
 </html>
