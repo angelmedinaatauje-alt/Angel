@@ -1,0 +1,289 @@
+<!-- ... existing code ... -->
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      user-select: none;
+      background-color: #09090b;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    /* Scrollbar sutil para paneles internos */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+  </style>
+</head>
+<body class="bg-[#09090b] text-zinc-100 transition-colors duration-200">
+  <!-- Contenedor principal adaptable a iframe, canvas o pantalla completa -->
+  <div id="app" class="relative w-full h-full flex flex-col md:flex-row overflow-hidden bg-[#09090b]">
+
+    <!-- Lienzo del Plano Cartesiano -->
+    <main id="canvasContainer" class="relative flex-1 w-full h-full min-w-0 min-h-0 overflow-hidden">
+      <canvas id="cartesianCanvas" class="cursor-grab active:cursor-grabbing"></canvas>
+
+      <!-- Barra superior flotante: Título y controles rápidos de vista -->
+      <div class="absolute top-3 left-3 right-3 md:right-auto flex flex-wrap items-center gap-2 pointer-events-none">
+        <!-- Badge de título -->
+        <div class="pointer-events-auto flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#121216]/95 border border-zinc-800 shadow-lg backdrop-blur-md theme-surface">
+          <div class="w-2.5 h-2.5 rounded-full bg-teal-400 shadow-[0_0_8px_#2dd4bf]"></div>
+          <span class="font-semibold text-sm tracking-tight theme-text-primary">Plano Cartesiano</span>
+          <span class="hidden sm:inline text-xs px-2 py-0.5 rounded-md bg-teal-500/15 text-teal-400 font-medium">Arrastra para mover</span>
+        </div>
+
+        <!-- Botón para abrir/cerrar panel lateral en cualquier tamaño o marco embebido -->
+        <button
+          id="toggleDrawerBtn"
+          type="button"
+          class="pointer-events-auto flex items-center gap-1.5 px-3 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold shadow-lg transition"
+          title="Mostrar u ocultar herramientas"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+          <span id="toggleDrawerLabel">Herramientas</span>
+        </button>
+      </div>
+
+      <!-- Indicador flotante de coordenadas del cursor -->
+      <div
+        id="cursorCoordsBadge"
+        class="pointer-events-none absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-[#121216]/95 border border-zinc-800 shadow-md backdrop-blur-md font-mono text-xs theme-surface theme-text-secondary"
+      >
+        Cursor: <span id="cursorCoordsText" class="font-bold text-teal-400">(0.0, 0.0)</span>
+      </div>
+
+      <!-- Controles flotantes de navegación (Zoom, Centrar origen, Tema) -->
+      <div class="absolute bottom-3 right-3 md:right-4 flex flex-wrap items-center justify-end gap-1.5 p-1.5 rounded-2xl bg-[#121216]/95 border border-zinc-800 shadow-xl backdrop-blur-md theme-surface">
+<!-- ... existing code ... -->
+    <!-- Panel Lateral Didáctico (Plegable en cualquier ancho para dar máximo espacio al lienzo) -->
+    <aside
+      id="sidePanel"
+      class="fixed md:static inset-x-0 bottom-0 md:inset-auto z-30 w-full md:w-96 md:shrink-0 max-h-[78vh] md:max-h-full md:h-full bg-[#121216]/95 border-t md:border-t-0 md:border-l border-zinc-800 shadow-2xl backdrop-blur-xl flex flex-col transition-all duration-300 translate-y-full md:translate-y-0 theme-panel"
+    >
+      <!-- Cabecera del panel -->
+      <div class="flex items-center justify-between px-4 py-3.5 border-b border-zinc-800 theme-border">
+        <div>
+          <h1 class="text-sm font-bold tracking-tight theme-text-primary">Herramientas de Clase</h1>
+          <p class="text-xs text-zinc-400 theme-text-muted">Funciones, puntos y prueba visual</p>
+        </div>
+        <button
+          id="closeDrawerBtn"
+          type="button"
+          class="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800"
+          title="Ocultar panel lateral"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+<!-- ... existing code ... -->
+          <!-- Ejemplos rápidos para clase -->
+          <div class="flex flex-wrap gap-1.5 pt-0.5">
+            <button type="button" data-preset="x + 2" class="preset-fn-btn px-2.5 py-1 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 font-mono text-xs transition theme-chip">
+              x + 2
+            </button>
+            <button type="button" data-preset="2x - 1" class="preset-fn-btn px-2.5 py-1 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 font-mono text-xs transition theme-chip">
+              2x - 1
+            </button>
+            <button type="button" data-preset="x^2" class="preset-fn-btn px-2.5 py-1 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 font-mono text-xs transition theme-chip">
+              x²
+            </button>
+            <button type="button" data-preset="-x + 3" class="preset-fn-btn px-2.5 py-1 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 font-mono text-xs transition theme-chip">
+              -x + 3
+            </button>
+            <button type="button" data-preset="sin(x)" class="preset-fn-btn px-2.5 py-1 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 font-mono text-xs transition theme-chip">
+              sin(x)
+            </button>
+            <button type="button" data-preset="sqrt(x)" class="preset-fn-btn px-2.5 py-1 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 border border-zinc-700/80 font-mono text-xs transition theme-chip">
+              sqrt(x)
+            </button>
+          </div>
+<!-- ... existing code ... -->
+    const sidePanel = document.getElementById('sidePanel');
+    const toggleDrawerBtn = document.getElementById('toggleDrawerBtn');
+    const toggleDrawerLabel = document.getElementById('toggleDrawerLabel');
+    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+    const canvasContainer = document.getElementById('canvasContainer');
+<!-- ... existing code ... -->
+    // =========================================================================
+    // 5. REDIMENSIONADO RESPONSIVO DEL CANVAS CON RESIZE OBSERVER
+    // =========================================================================
+    let initializedOrigin = false;
+    let lastMeasuredWidth = 0;
+    let lastMeasuredHeight = 0;
+
+    function resizeCanvas() {
+      const targetEl = canvasContainer || canvas.parentElement;
+      if (!targetEl) return;
+      const rect = targetEl.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const prevWidth = lastMeasuredWidth;
+      const prevHeight = lastMeasuredHeight;
+
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (!initializedOrigin) {
+        state.offsetX = rect.width / 2;
+        state.offsetY = rect.height / 2;
+        initializedOrigin = true;
+      } else if (prevWidth > 0 && prevHeight > 0) {
+        // Mantener centrado el punto que estaba en el centro del contenedor
+        state.offsetX += (rect.width - prevWidth) / 2;
+        state.offsetY += (rect.height - prevHeight) / 2;
+      }
+
+      lastMeasuredWidth = rect.width;
+      lastMeasuredHeight = rect.height;
+
+      draw();
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            requestAnimationFrame(resizeCanvas);
+          })
+        : null;
+
+    if (resizeObserver && canvasContainer) {
+      resizeObserver.observe(canvasContainer);
+    }
+
+    // =========================================================================
+    // 6. RENDERIZADO DEL PLANO, EJES, FUNCIONES, PUNTOS Y RECTA VERTICAL
+    // =========================================================================
+// ... existing code ...
+      // Paleta de colores según tema
+      const palette = isDark
+        ? {
+            bg: '#09090b',
+            minorGrid: 'rgba(161, 161, 170, 0.08)',
+            majorGrid: 'rgba(161, 161, 170, 0.18)',
+            axis: '#f4f4f5',
+            axisLabel: '#fafafa',
+            tickText: '#a1a1aa',
+            originBadgeBg: 'rgba(18, 18, 22, 0.9)',
+            pointStroke: '#09090b',
+            labelBg: 'rgba(18, 18, 22, 0.92)',
+            labelText: '#fafafa',
+          }
+        : {
+// ... existing code ...
+      if (theme === 'dark') {
+        htmlEl.classList.add('dark');
+        bodyEl.className = 'bg-[#09090b] text-zinc-100 transition-colors duration-200';
+        sunIcon.classList.remove('hidden');
+        moonIcon.classList.add('hidden');
+      } else {
+// ... existing code ...
+      // Actualizar superficies del UI según tema
+      document.querySelectorAll('.theme-surface').forEach((el) => {
+        el.classList.toggle('bg-[#121216]/95', theme === 'dark');
+        el.classList.toggle('border-zinc-800', theme === 'dark');
+        el.classList.toggle('bg-white/95', theme === 'light');
+        el.classList.toggle('border-slate-300', theme === 'light');
+      });
+
+      document.querySelectorAll('.theme-panel').forEach((el) => {
+        el.classList.toggle('bg-[#121216]/95', theme === 'dark');
+        el.classList.toggle('border-zinc-800', theme === 'dark');
+        el.classList.toggle('bg-white/95', theme === 'light');
+        el.classList.toggle('border-slate-200', theme === 'light');
+      });
+// ... existing code ...
+    // Drawer plegable adaptable a escritorio y marcos embebidos
+    let panelOpenDesktop = true;
+    let panelOpenMobile = false;
+
+    function syncPanelVisibility() {
+      const isDesktop = window.innerWidth >= 768;
+      if (isDesktop) {
+        sidePanel.classList.remove('translate-y-full', 'hidden');
+        if (panelOpenDesktop) {
+          sidePanel.classList.remove('md:hidden');
+          sidePanel.classList.add('md:flex');
+          toggleDrawerLabel.textContent = 'Ocultar panel';
+        } else {
+          sidePanel.classList.remove('md:flex');
+          sidePanel.classList.add('md:hidden');
+          toggleDrawerLabel.textContent = 'Herramientas';
+        }
+      } else {
+        sidePanel.classList.remove('md:hidden', 'md:flex');
+        if (panelOpenMobile) {
+          sidePanel.classList.remove('translate-y-full');
+          toggleDrawerLabel.textContent = 'Ocultar';
+        } else {
+          sidePanel.classList.add('translate-y-full');
+          toggleDrawerLabel.textContent = 'Herramientas';
+        }
+      }
+      requestAnimationFrame(resizeCanvas);
+    }
+
+    toggleDrawerBtn.addEventListener('click', () => {
+      if (window.innerWidth >= 768) {
+        panelOpenDesktop = !panelOpenDesktop;
+      } else {
+        panelOpenMobile = !panelOpenMobile;
+      }
+      syncPanelVisibility();
+    });
+
+    closeDrawerBtn.addEventListener('click', () => {
+      if (window.innerWidth >= 768) {
+        panelOpenDesktop = false;
+      } else {
+        panelOpenMobile = false;
+      }
+      syncPanelVisibility();
+    });
+
+    window.addEventListener('resize', syncPanelVisibility);
+// ... existing code ...
+    // =========================================================================
+    // 11. INICIALIZACIÓN AL CARGAR LA VENTANA
+    // =========================================================================
+    function initApp() {
+      syncPanelVisibility();
+      resizeCanvas();
+      renderFunctionsList();
+      renderPointsList();
+      animationLoop();
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+    window.onload = initApp;
+  </script>
+</body>
+</html>
